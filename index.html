@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三角関数 単位円 エクスプローラー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+<header class="p-4 border-b border-slate-700">
+  <h1 class="text-xl font-bold">三角関数 単位円 エクスプローラー</h1>
+  <p class="text-sm text-slate-400">角度スライダで sin/cos/tan の関係を可視化</p>
+</header>
+<main class="p-4 grid gap-4 md:grid-cols-3">
+  <section class="md:col-span-2 bg-slate-800 rounded p-2">
+    <svg id="s" viewBox="-2.5 -1.5 5 3" class="w-full h-[480px] bg-slate-900 rounded"></svg>
+  </section>
+  <aside class="bg-slate-800 rounded p-4 space-y-3 text-sm">
+    <label class="block">角度θ（°）: <input id="a" type="range" min="0" max="720" value="45" step="1" class="w-full"><span id="av">45</span>°</label>
+    <label class="block">単位:
+      <select id="u" class="bg-slate-900 border border-slate-700 rounded p-1">
+        <option value="deg">度</option>
+        <option value="rad">ラジアン</option>
+      </select>
+    </label>
+    <label class="block"><input id="showSin" type="checkbox" checked> sin（縦）</label>
+    <label class="block"><input id="showCos" type="checkbox" checked> cos（横）</label>
+    <label class="block"><input id="showTan" type="checkbox" checked> tan（接線）</label>
+    <label class="block"><input id="anim" type="checkbox"> 自動アニメ</label>
+    <div class="text-xs space-y-1 mt-4 bg-slate-900 p-3 rounded">
+      <div id="valSin"></div>
+      <div id="valCos"></div>
+      <div id="valTan"></div>
+      <div id="valRad"></div>
+    </div>
+  </aside>
+</main>
+<script>
+const svg=document.getElementById('s');
+function draw(){
+  const deg=+document.getElementById('a').value;
+  const rad=deg*Math.PI/180;const cs=Math.cos(rad),sn=Math.sin(rad),tn=Math.tan(rad);
+  const showSin=document.getElementById('showSin').checked, showCos=document.getElementById('showCos').checked, showTan=document.getElementById('showTan').checked;
+  document.getElementById('av').textContent=deg;
+  const u=document.getElementById('u').value;
+  document.getElementById('valRad').textContent=`θ = ${deg}° = ${(rad/Math.PI).toFixed(3)}π rad ≈ ${rad.toFixed(3)}`;
+  document.getElementById('valSin').textContent=`sin θ = ${sn.toFixed(4)}`;
+  document.getElementById('valCos').textContent=`cos θ = ${cs.toFixed(4)}`;
+  document.getElementById('valTan').textContent=`tan θ = ${Math.abs(cs)<0.001?'∞':tn.toFixed(4)}`;
+  const svgNS='http://www.w3.org/2000/svg';
+  svg.innerHTML=`
+    <line x1="-2.5" y1="0" x2="2.5" y2="0" stroke="#475569" stroke-width="0.005"/>
+    <line x1="0" y1="-1.5" x2="0" y2="1.5" stroke="#475569" stroke-width="0.005"/>
+    <circle cx="0" cy="0" r="1" fill="none" stroke="#94a3b8" stroke-width="0.008"/>
+    <text x="1.05" y="0.05" fill="#94a3b8" font-size="0.1">1</text>
+    <text x="-2.4" y="-0.05" fill="#94a3b8" font-size="0.08">cos</text>
+    <text x="0.05" y="-1.42" fill="#94a3b8" font-size="0.08">sin</text>
+  `;
+  // Angle arc
+  const arcR=0.3;const arcPath=`M ${arcR} 0 A ${arcR} ${arcR} 0 ${Math.abs(rad)>Math.PI?1:0} ${rad<0?0:1} ${arcR*cs} ${-arcR*sn}`;
+  const arc=document.createElementNS(svgNS,'path');arc.setAttribute('d',arcPath);arc.setAttribute('fill','none');arc.setAttribute('stroke','#fbbf24');arc.setAttribute('stroke-width','0.01');svg.appendChild(arc);
+  // Radius line
+  const line=document.createElementNS(svgNS,'line');line.setAttribute('x1','0');line.setAttribute('y1','0');line.setAttribute('x2',cs);line.setAttribute('y2',-sn);line.setAttribute('stroke','#f472b6');line.setAttribute('stroke-width','0.015');svg.appendChild(line);
+  // cos line (horizontal)
+  if(showCos){const l=document.createElementNS(svgNS,'line');l.setAttribute('x1','0');l.setAttribute('y1',-sn);l.setAttribute('x2',cs);l.setAttribute('y2',-sn);l.setAttribute('stroke','#38bdf8');l.setAttribute('stroke-width','0.02');svg.appendChild(l);
+    const t=document.createElementNS(svgNS,'text');t.setAttribute('x',cs/2);t.setAttribute('y',-sn+0.15);t.setAttribute('fill','#38bdf8');t.setAttribute('font-size','0.1');t.setAttribute('text-anchor','middle');t.textContent='cos';svg.appendChild(t);}
+  // sin line (vertical)
+  if(showSin){const l=document.createElementNS(svgNS,'line');l.setAttribute('x1',cs);l.setAttribute('y1','0');l.setAttribute('x2',cs);l.setAttribute('y2',-sn);l.setAttribute('stroke','#34d399');l.setAttribute('stroke-width','0.02');svg.appendChild(l);
+    const t=document.createElementNS(svgNS,'text');t.setAttribute('x',cs+0.05);t.setAttribute('y',-sn/2);t.setAttribute('fill','#34d399');t.setAttribute('font-size','0.1');t.textContent='sin';svg.appendChild(t);}
+  // tan line (from (1,0) upward)
+  if(showTan&&Math.abs(cs)>0.05){const l=document.createElementNS(svgNS,'line');l.setAttribute('x1','1');l.setAttribute('y1','0');l.setAttribute('x2','1');l.setAttribute('y2',-tn);l.setAttribute('stroke','#eab308');l.setAttribute('stroke-width','0.02');svg.appendChild(l);
+    const l2=document.createElementNS(svgNS,'line');l2.setAttribute('x1','0');l2.setAttribute('y1','0');l2.setAttribute('x2','1');l2.setAttribute('y2',-tn);l2.setAttribute('stroke','#eab308');l2.setAttribute('stroke-width','0.005');l2.setAttribute('stroke-dasharray','0.03,0.03');svg.appendChild(l2);
+    const t=document.createElementNS(svgNS,'text');t.setAttribute('x','1.05');t.setAttribute('y',-tn/2);t.setAttribute('fill','#eab308');t.setAttribute('font-size','0.1');t.textContent='tan';svg.appendChild(t);}
+  // Point
+  const c=document.createElementNS(svgNS,'circle');c.setAttribute('cx',cs);c.setAttribute('cy',-sn);c.setAttribute('r','0.035');c.setAttribute('fill','#f472b6');svg.appendChild(c);
+}
+['a','showSin','showCos','showTan','u'].forEach(id=>document.getElementById(id).addEventListener('input',draw));
+let animId=null;
+document.getElementById('anim').addEventListener('change',e=>{
+  if(e.target.checked){animId=setInterval(()=>{const a=document.getElementById('a');a.value=(+a.value+2)%720;draw();},50);}
+  else{clearInterval(animId);}
+});
+draw();
+</script>
+</body>
+</html>
